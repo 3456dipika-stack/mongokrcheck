@@ -8,9 +8,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "URI is required" }, { status: 400 });
   }
 
+  let client: MongoClient | undefined;
+
   try {
-    const url = new URL(uri);
-    if (!url.pathname || url.pathname.trim() === "/") {
+    // The MongoClient constructor parses the URI. We can then check if a dbName was specified.
+    // This is the most reliable way to handle all URI formats, including 'mongodb+srv'.
+    client = new MongoClient(uri);
+    if (!client.options.dbName) {
       return NextResponse.json(
         {
           error:
@@ -19,17 +23,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-  } catch (e) {
-    return NextResponse.json(
-      { error: "Invalid URI format. Please check your connection string." },
-      { status: 400 }
-    );
-  }
-
-  let client: MongoClient | undefined;
-
-  try {
-    client = new MongoClient(uri);
     await client.connect();
 
     const db = client.db();
