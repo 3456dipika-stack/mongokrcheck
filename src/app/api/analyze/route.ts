@@ -23,14 +23,17 @@ export async function POST(request: Request) {
         const collections = await db.listCollections().toArray();
         const collectionsData = await Promise.all(
           collections.map(async (collection) => {
-            const stats = await db.collection(collection.name).stats();
+            const statsCursor = await db.collection(collection.name).aggregate([{ $collStats: { storageStats: {} } }]);
+            const stats = await statsCursor.next();
+            const indexDetails = await db.collection(collection.name).indexes();
+
             return {
               name: collection.name,
-              count: stats.count,
-              avgObjSize: stats.avgObjSize,
-              storageSize: stats.storageSize,
-              totalIndexSize: stats.totalIndexSize,
-              indexes: stats.indexDetails ? Object.keys(stats.indexDetails) : [],
+              count: stats?.storageStats?.count || 0,
+              avgObjSize: stats?.storageStats?.avgObjSize || 0,
+              storageSize: stats?.storageStats?.size || 0,
+              totalIndexSize: stats?.storageStats?.totalIndexSize || 0,
+              indexes: indexDetails.map(index => index.name),
             };
           })
         );
