@@ -14,36 +14,35 @@ export async function POST(request: Request) {
     client = new MongoClient(uri);
     await client.connect();
 
-    const adminDb = client.db().admin();
-    const { databases } = await adminDb.listDatabases();
+    const db = client.db();
+    const collections = await db.listCollections().toArray();
 
-    const report = await Promise.all(
-      databases.map(async (dbInfo) => {
-        const db = client!.db(dbInfo.name);
-        const collections = await db.listCollections().toArray();
-        const collectionsData = await Promise.all(
-          collections.map(async (collection) => {
-            const statsCursor = await db.collection(collection.name).aggregate([{ $collStats: { storageStats: {} } }]);
-            const stats = await statsCursor.next();
-            const indexDetails = await db.collection(collection.name).indexes();
+    const collectionsData = await Promise.all(
+      collections.map(async (collection) => {
+        const statsCursor = await db.collection(collection.name).aggregate([{ $collStats: { storageStats: {} } }]);
+        const stats = await statsCursor.next();
+        const indexDetails = await db.collection(collection.name).indexes();
 
-            return {
-              name: collection.name,
-              count: stats?.storageStats?.count || 0,
-              avgObjSize: stats?.storageStats?.avgObjSize || 0,
-              storageSize: stats?.storageStats?.size || 0,
-              totalIndexSize: stats?.storageStats?.totalIndexSize || 0,
-              indexes: indexDetails.map(index => index.name),
-            };
-          })
-        );
         return {
-          name: dbInfo.name,
-          sizeOnDisk: dbInfo.sizeOnDisk,
-          collections: collectionsData,
+          name: collection.name,
+          count: stats?.storageStats?.count || 0,
+          avgObjSize: stats?.storageStats?.avgObjSize || 0,
+          storageSize: stats?.storageStats?.size || 0,
+          totalIndexSize: stats?.storageStats?.totalIndexSize || 0,
+          indexes: indexDetails.map(index => index.name),
         };
       })
     );
+
+    const dbStats = await db.stats();
+
+    const report = [
+      {
+        name: db.databaseName,
+        sizeOnDisk: dbStats.storageSize || 0,
+        collections: collectionsData,
+      },
+    ];
 
     return NextResponse.json(report);
   } catch (error) {
