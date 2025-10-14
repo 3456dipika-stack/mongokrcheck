@@ -43,10 +43,11 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json(report);
-  } catch (error: any) {
+  } catch (error) {
     console.error(error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: `Failed to connect to the database: ${error.message}` },
+      { error: `Failed to connect to the database: ${message}` },
       { status: 500 }
     );
   } finally {
