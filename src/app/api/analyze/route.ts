@@ -8,6 +8,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "URI is required" }, { status: 400 });
   }
 
+  try {
+    const url = new URL(uri);
+    if (!url.pathname || url.pathname.trim() === "/") {
+      return NextResponse.json(
+        {
+          error:
+            "Please include a database name in your connection URI, like: mongodb://.../your-database-name",
+        },
+        { status: 400 }
+      );
+    }
+  } catch (e) {
+    return NextResponse.json(
+      { error: "Invalid URI format. Please check your connection string." },
+      { status: 400 }
+    );
+  }
+
   let client: MongoClient | undefined;
 
   try {
