@@ -1,0 +1,22 @@
+.container {
+  padding: 2rem;
+}
+
+.title {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.details {
+  display: flex;
+  gap: 2rem;
+}
+
+.poster {
+  border-radius: 8px;
+}
+
+.summary {
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
